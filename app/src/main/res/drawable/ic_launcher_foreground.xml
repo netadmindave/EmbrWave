@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp adaptive foreground: a wristband face split warm (orange) / cool (blue) with a wave line -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- band face -->
+    <path android:fillColor="#FF8A3D"
+        android:pathData="M54,30 L46,30 A16,16 0 0 0 30,46 L30,62 A16,16 0 0 0 46,78 L54,78 Z" />
+    <path android:fillColor="#4DA3FF"
+        android:pathData="M54,30 L62,30 A16,16 0 0 1 78,46 L78,62 A16,16 0 0 1 62,78 L54,78 Z" />
+    <!-- wave -->
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M36,54 C41,46 46,46 50,54 C54,62 58,62 62,54 C66,46 70,46 72,50" />
+</vector>

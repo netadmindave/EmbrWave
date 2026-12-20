@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Embr Wave</title>
+<style>
+  :root {
+    --bg:#0F1117; --card:#181C26; --card2:#202534; --line:#2A3042; --text:#E8EBF2; --dim:#8D94A6;
+    --warm:#FF8A3D; --warm2:#FFB27D; --cool:#4DA3FF; --cool2:#9CCBFF; --ok:#4CD18A; --bad:#FF5C6C;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--text); font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  body { padding:14px 14px 40px; user-select:none; -webkit-user-select:none; }
+  h2 { font-size:13px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--dim); margin:22px 4px 8px; }
+  .row { display:flex; align-items:center; gap:10px; }
+  .sp { flex:1; }
+  header { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+  header h1 { font-size:20px; margin:0; font-weight:700; }
+  .pill { font-size:12px; padding:4px 10px; border-radius:99px; background:var(--card2); color:var(--dim); white-space:nowrap; }
+  .pill.on { background:rgba(76,209,138,.15); color:var(--ok); }
+  .pill.err { background:rgba(255,92,108,.15); color:var(--bad); }
+  .bat { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); }
+  .bat i { display:inline-block; width:26px; height:12px; border:2px solid var(--dim); border-radius:3px; position:relative; }
+  .bat i::after { content:""; position:absolute; right:-5px; top:2px; width:3px; height:4px; background:var(--dim); border-radius:1px; }
+  .bat b { display:block; height:100%; background:var(--ok); border-radius:1px; width:0; }
+  .card { background:var(--card); border-radius:18px; padding:16px; }
+  .status { text-align:center; padding:22px 16px 18px; }
+  .status .st { font-size:26px; font-weight:700; }
+  .status .lvl { font-size:15px; color:var(--dim); margin-top:4px; min-height:21px; }
+  .status .tm { font-size:13px; color:var(--dim); margin-top:2px; min-height:18px; font-variant-numeric:tabular-nums; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:14px; }
+  .stat { background:var(--card2); border-radius:12px; padding:8px 6px; text-align:center; }
+  .stat small { display:block; color:var(--dim); font-size:11px; }
+  .stat span { font-size:16px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .bar { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+  .press { height:120px; border:0; border-radius:20px; font-size:20px; font-weight:700; color:#0F1117; touch-action:none;
+           display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; transition:transform .06s, filter .06s; }
+  .press small { font-size:12px; font-weight:500; opacity:.75; }
+  .press.cool { background:linear-gradient(160deg,var(--cool2),var(--cool)); }
+  .press.warm { background:linear-gradient(160deg,var(--warm2),var(--warm)); }
+  .press.down { transform:scale(.96); filter:brightness(1.15); }
+  .press:disabled { filter:grayscale(1) brightness(.5); }
+  button { font:inherit; }
+  .btn { width:100%; border:1px solid var(--line); background:var(--card2); color:var(--text); border-radius:14px; padding:13px; font-weight:600; }
+  .btn:active { filter:brightness(1.2); }
+  .btn.stop { margin-top:10px; }
+  .btn.go { border:0; color:#0F1117; }
+  .btn:disabled { opacity:.4; }
+  .seg { display:flex; background:var(--card2); border-radius:12px; padding:3px; gap:3px; }
+  .seg button { flex:1; border:0; background:transparent; color:var(--dim); padding:9px 4px; border-radius:9px; font-weight:600; font-size:14px; }
+  .seg button.sel { background:var(--line); color:var(--text); }
+  .seg.mode button.sel.w { background:var(--warm); color:#0F1117; }
+  .seg.mode button.sel.c { background:var(--cool); color:#0F1117; }
+  .presets { display:flex; flex-direction:column; gap:6px; margin:12px 0; }
+  .preset { display:flex; align-items:center; gap:10px; background:var(--card2); border:2px solid transparent; border-radius:12px; padding:10px 12px; }
+  .preset.sel { border-color:var(--accent,var(--warm)); }
+  .preset .n { font-weight:600; }
+  .preset .d { font-size:12px; color:var(--dim); }
+  .preset .t { margin-left:auto; color:var(--dim); font-size:13px; white-space:nowrap; }
+  input[type=range] { width:100%; accent-color:var(--accent,var(--warm)); }
+  .set { display:flex; flex-direction:column; gap:14px; }
+  .set label.t { display:block; font-size:13px; color:var(--dim); margin:0 2px 6px; }
+  .sw { display:flex; align-items:center; justify-content:space-between; }
+  .tog { width:48px; height:28px; border-radius:99px; background:var(--line); position:relative; border:0; flex:none; }
+  .tog::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:var(--text); transition:left .15s; }
+  .tog.on { background:var(--warm); }
+  .tog.on::after { left:23px; }
+  .hint { font-size:12px; color:var(--dim); margin:6px 2px 0; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:13px; }
+  .kv span:nth-child(odd) { color:var(--dim); }
+  .kv span:nth-child(even) { text-align:right; font-variant-numeric:tabular-nums; word-break:break-all; }
+  #log { font:11px/1.35 ui-monospace,Menlo,monospace; color:var(--dim); background:#0B0D12; border-radius:10px; padding:8px;
+         max-height:260px; overflow:auto; white-space:pre-wrap; user-select:text; -webkit-user-select:text; margin-top:8px; }
+  details summary { cursor:pointer; color:var(--dim); font-size:13px; padding:4px 2px; }
+  .overlay { position:fixed; inset:0; background:rgba(8,10,14,.86); display:none; align-items:center; justify-content:center; padding:24px; z-index:5; }
+  .overlay.show { display:flex; }
+  .overlay .card { max-width:380px; width:100%; text-align:center; }
+  .overlay h3 { margin:4px 0 10px; }
+  .overlay ol { text-align:left; padding-left:20px; color:var(--dim); margin:0 0 14px; }
+  .overlay ol li { margin:6px 0; }
+  .spin { width:34px; height:34px; border-radius:50%; border:3px solid var(--line); border-top-color:var(--warm); margin:6px auto 12px; animation:sp 1s linear infinite; }
+  @keyframes sp { to { transform:rotate(360deg); } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Embr Wave</h1>
+  <span class="pill" id="conn">Starting…</span>
+  <span class="sp"></span>
+  <span class="bat" id="bat"><span id="batTxt">—</span><i><b id="batFill"></b></i></span>
+</header>
+
+<div class="card status">
+  <div class="st" id="st">Not connected</div>
+  <div class="lvl" id="lvl"></div>
+  <div class="tm" id="tm"></div>
+  <div class="stats">
+    <div class="stat"><small>Skin</small><span id="skin">—</span></div>
+    <div class="stat"><small>Plate</small><span id="plate">—</span></div>
+    <div class="stat"><small>Heat sink</small><span id="hs">—</span></div>
+  </div>
+</div>
+
+<div class="bar">
+  <button class="press cool" id="bCool">Cool<small>tap or hold</small></button>
+  <button class="press warm" id="bWarm">Warm<small>tap or hold</small></button>
+</div>
+<p class="hint" style="text-align:center">These work like the two halves of the light bar: tap to start a session or change the level.</p>
+<button class="btn stop" id="bStop">Stop session</button>
+
+<h2>Sessions</h2>
+<div class="card">
+  <div class="seg mode" id="modeSeg">
+    <button data-w="1" class="w sel">Warming</button>
+    <button data-w="0" class="c">Cooling</button>
+  </div>
+  <div class="presets" id="presets"></div>
+  <label class="t" style="font-size:13px;color:var(--dim)">Intensity: <b id="intVal">3</b> of 5</label>
+  <input type="range" min="1" max="5" step="1" id="intensity" value="3">
+  <button class="btn go" id="bStart" style="margin-top:12px">Start</button>
+  <p class="hint" id="fwNote"></p>
+</div>
+
+<h2>Settings</h2>
+<div class="card set">
+  <div>
+    <label class="t">Light bar brightness</label>
+    <div class="seg" id="ledSeg"><button data-v="0">Bright</button><button data-v="1">Dim</button><button data-v="2">Off</button></div>
+  </div>
+  <div>
+    <label class="t">Temperature mode</label>
+    <div class="seg" id="tmSeg"><button data-v="0">Both</button><button data-v="2">Warm only</button><button data-v="1">Cool only</button></div>
+  </div>
+  <div class="sw"><div><div>Extra heat</div><div class="hint" style="margin:0">Raises the warming limit (firmware 22+)</div></div><button class="tog" id="tExtra"></button></div>
+  <div>
+    <label class="t">Units</label>
+    <div class="seg" id="unitSeg"><button data-v="F">°F</button><button data-v="C">°C</button></div>
+  </div>
+  <div class="sw"><div>Keep screen on</div><button class="tog" id="tScreen"></button></div>
+</div>
+
+<h2>Device</h2>
+<div class="card">
+  <div class="kv">
+    <span>Firmware</span><span id="fw">—</span>
+    <span>Device ID</span><span id="did">—</span>
+    <span>Address</span><span id="addr">—</span>
+    <span>Waveform</span><span id="wf">—</span>
+    <span>Raw state</span><span id="rawst">—</span>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button class="btn" id="bRefresh">Refresh</button>
+    <button class="btn" id="bPair">Pair a Wave</button>
+  </div>
+  <button class="btn" id="bForget" style="margin-top:10px">Forget this Wave</button>
+  <details style="margin-top:12px" id="logBox">
+    <summary>Bluetooth log</summary>
+    <div class="row" style="margin-top:6px"><button class="btn" id="bCopy" style="padding:8px">Copy log</button><button class="btn" id="bClear" style="padding:8px">Clear</button></div>
+    <div id="log"></div>
+  </details>
+</div>
+
+<div class="overlay" id="pairOv">
+  <div class="card">
+    <div class="spin"></div>
+    <h3 id="pairTitle">Searching for your Wave</h3>
+    <ol>
+      <li>Turn the Wave off (no lights on the light bar).</li>
+      <li>Hold the middle of the light bar for 4–5 seconds, then let go.</li>
+      <li>The light bar flashes green while it's in pairing mode. Accept the pairing request if Android shows one.</li>
+    </ol>
+    <div class="row"><button class="btn" id="bCancelPair">Cancel</button><button class="btn" id="bRetry">Search again</button></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const E = window.Embr || null;   // null when opened in a desktop browser for testing
+
+// Session presets from the official app (fw = firmware duration code)
+const PRESETS = {
+  warm: [
+    { n:"Quick",       d:"A concentrated dose of warmth",          min:5,   fw:0x80, i:3 },
+    { n:"Essential",   d:"10 minutes that feel like a warm hug",   min:10,  fw:0x83, i:3 },
+    { n:"Relax",       d:"Rhythmic waves to breathe along with",   min:5,   fw:0x84, i:5 },
+    { n:"Extended",    d:"Intermittent waves for a longer stretch",min:30,  fw:0x81, i:2 },
+    { n:"Fall Asleep", d:"Gentler, longer waves, muted lights",    min:35,  fw:0x82, i:2 },
+    { n:"All Night",   d:"All night, muted lights (fw 45+)",       min:480, fw:0x87, i:3 },
+  ],
+  cool: [
+    { n:"Quick",       d:"A concentrated dose of cool",            min:3,   fw:0x80, i:4 },
+    { n:"Essential",   d:"10 minutes like a cool breeze",          min:10,  fw:0x83, i:4 },
+    { n:"Hot Flash",   d:"Energizing waves for a hot flash",       min:10,  fw:0x86, i:4 },
+    { n:"Relax",       d:"Rhythmic waves to breathe along with",   min:5,   fw:0x84, i:5 },
+    { n:"Extended",    d:"Intermittent waves for a longer stretch",min:30,  fw:0x81, i:3 },
+    { n:"Fall Asleep", d:"Gentler, longer waves, muted lights",    min:35,  fw:0x82, i:2 },
+    { n:"All Night",   d:"All night, muted lights (fw 45+)",       min:480, fw:0x87, i:3 },
+  ],
+};
+const WARM_WF = [0,1,4,6], COOL_WF = [2,3,5,7];
+const WF_NAMES = {0:"Quick warm",1:"Warm",2:"Quick cool",3:"Cool",4:"Extended warm",5:"Extended cool",6:"Custom warm",7:"Custom cool"};
+
+const S = { connected:false, state:-1, waveform:-1, battery:-99, skin:null, offset:null, heatsink:null, timer:-1,
+            firmware:null, led:null, tempMode:null, maxHeat:null };
+let unit = load("unit","F"), warmSel = load("warmSel","1") === "1", presetIdx = { warm:+load("pw","1"), cool:+load("pc","1") };
+let intensity = { warm:null, cool:null };
+
+function load(k,d){ try { const v = localStorage.getItem(k); return v === null ? d : v; } catch(e){ return d; } }
+function save(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+
+function tempStr(mC){
+  if (mC === null || mC === -1 || mC < -40000 || mC > 90000) return "—";
+  const c = mC/1000;
+  return unit === "F" ? (c*1.8+32).toFixed(1)+"°" : c.toFixed(1)+"°";
+}
+// Level the official app shows: plate offset vs. a normal 32 °C skin, in degrees
+function levelStr(mC){
+  if (mC === null || mC === -1) return "";
+  const d = (mC - 32000)/1000 * (unit === "F" ? 1.8 : 1);
+  return (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1) + "°" + unit;
+}
+
+function stateInfo(){
+  const s = S.state, warm = WARM_WF.includes(S.waveform), cool = COOL_WF.includes(S.waveform);
+  if (!S.connected) return { t:"Not connected", active:false };
+  if (S.battery === -1) return { t:"Charging", active:false };
+  if (S.battery === -2) return { t:"Charged", active:false };
+  if ([0,1,5,6,7,9].includes(s)) return { t:"Idle", active:false };
+  if (s === 2 || s === 10) return { t: warm ? "Warming up" : cool ? "Cooling down" : "Ramping", active:true };
+  if (s === 3 || s === 4) return { t: warm ? "Warming" : cool ? "Cooling" : "Active", active:true };
+  if (s === 8) return { t:"Overheated, resting", active:false };
+  if (s === 11 || s === 12) return { t:"Resting", active:false };
+  if (s === 15) return { t: warm ? "Warming" : cool ? "Cooling" : "Active", active:true };
+  if (s < 0) return { t:"Reading…", active:false };
+  return { t:"State " + s, active:false };
+}
+
+function render(){
+  const si = stateInfo();
+  $("st").textContent = si.t;
+  $("st").style.color = !si.active ? "var(--text)" : WARM_WF.includes(S.waveform) ? "var(--warm)" : "var(--cool)";
+  $("lvl").textContent = si.active && S.offset !== null ? "Level " + levelStr(S.offset) : "";
+  $("tm").textContent = si.active && S.timer > 0 ? fmtTime(S.timer) + " elapsed" : "";
+  $("skin").textContent = tempStr(S.skin);
+  $("plate").textContent = tempStr(S.offset);
+  $("hs").textContent = tempStr(S.heatsink);
+  const b = S.battery;
+  $("batTxt").textContent = b === -1 ? "Charging" : b === -2 ? "Full" : (b >= 0 && b <= 100) ? b + "%" : "—";
+  $("batFill").style.width = (b === -1 || b === -2) ? "100%" : (b >= 0 && b <= 100 ? b + "%" : "0");
+  $("batFill").style.background = b >= 0 && b < 20 ? "var(--bad)" : "var(--ok)";
+  for (const id of ["bCool","bWarm","bStop","bStart","bRefresh"]) $(id).disabled = !S.connected;
+  $("fw").textContent = S.firmware ?? "—";
+  $("wf").textContent = S.waveform >= 0 ? (WF_NAMES[S.waveform] || S.waveform) + " (" + S.waveform + ")" : "—";
+  $("rawst").textContent = S.state >= 0 ? S.state : "—";
+  segSel("ledSeg", S.led); segSel("tmSeg", S.tempMode); segSel("unitSeg", unit);
+  $("tExtra").classList.toggle("on", S.maxHeat !== null && S.maxHeat > 40000);
+  $("fwNote").textContent = S.firmware && S.firmware < 45 && curPresets()[presetIdx[key()]]?.min === 480
+      ? "All Night needs Wave firmware 45 or newer; yours is " + S.firmware + "." : "";
+}
+function fmtTime(s){ const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
+  return (h ? h + ":" + String(m).padStart(2,"0") : m) + ":" + String(x).padStart(2,"0"); }
+function segSel(id, v){ for (const b of $(id).children) b.classList.toggle("sel", v !== null && String(b.dataset.v) === String(v)); }
+
+function key(){ return warmSel ? "warm" : "cool"; }
+function curPresets(){ return PRESETS[key()]; }
+function renderPresets(){
+  const box = $("presets"); box.innerHTML = "";
+  document.body.style.setProperty("--accent", warmSel ? "var(--warm)" : "var(--cool)");
+  $("bStart").style.background = warmSel ? "var(--warm)" : "var(--cool)";
+  $("bStart").textContent = "Start " + (warmSel ? "warming" : "cooling");
+  for (const b of $("modeSeg").children) b.classList.toggle("sel", (b.dataset.w === "1") === warmSel);
+  curPresets().forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "preset" + (i === presetIdx[key()] ? " sel" : "");
+    el.innerHTML = `<div><div class="n">${p.n}</div><div class="d">${p.d}</div></div><div class="t">${p.min >= 60 ? p.min/60 + " h" : p.min + " min"}</div>`;
+    el.onclick = () => { presetIdx[key()] = i; save(warmSel ? "pw" : "pc", i); intensity[key()] = null; renderPresets(); render(); };
+    box.appendChild(el);
+  });
+  const p = curPresets()[presetIdx[key()]] || curPresets()[0];
+  const iv = intensity[key()] ?? p.i;
+  $("intensity").value = iv; $("intVal").textContent = iv;
+}
+
+// ---- events from Java
+const logLines = [];
+window.onEmbr = ev => {
+  const k = ev.k, v = ev.v;
+  if (k === "log") { addLog(v); return; }
+  if (k === "status") {
+    const pill = $("conn");
+    pill.textContent = ev.text; pill.className = "pill" + (v === "connected" ? " on" : (v === "error" || v === "not_found" || v === "no_perm" || v === "bt_off") ? " err" : "");
+    if (v === "connected") pill.textContent = "Connected";
+    $("pairOv").classList.toggle("show", v === "scanning" || v === "not_found" || v === "pairing");
+    $("pairTitle").textContent = v === "not_found" ? "No Wave found" : v === "pairing" ? "Pairing…" : "Searching for your Wave";
+    addLog("[" + v + "] " + ev.text);
+    render(); return;
+  }
+  if (k === "connected") { S.connected = v; if (!v) { S.state = -1; } render(); return; }
+  if (k === "device" || k === "saved") { $("addr").textContent = v; return; }
+  if (k === "deviceId") { $("did").textContent = v; return; }
+  if (k in S) { S[k] = v; render(); }
+};
+function addLog(s){
+  const t = new Date().toTimeString().slice(0,8);
+  logLines.push(t + " " + s); if (logLines.length > 400) logLines.shift();
+  const el = $("log"); if ($("logBox").open) { el.textContent = logLines.join("\n"); el.scrollTop = el.scrollHeight; }
+}
+$("logBox").addEventListener("toggle", () => { $("log").textContent = logLines.join("\n"); });
+window.onBack = () => { if ($("pairOv").classList.contains("show")) { E && E.disconnect(); $("pairOv").classList.remove("show"); return true; } return false; };
+
+// ---- light-bar buttons: real press/release, with at least 250 ms between them like the official app
+function wire(id, warm){
+  const el = $(id); let downAt = 0, isDown = false;
+  const down = e => { e.preventDefault(); if (el.disabled || isDown) return; isDown = true; downAt = Date.now();
+    el.classList.add("down"); E && E.button(warm, true); navigator.vibrate && navigator.vibrate(15); };
+  const up = e => { if (!isDown) return; isDown = false; el.classList.remove("down");
+    const wait = Math.max(0, 250 - (Date.now() - downAt)); setTimeout(() => E && E.button(warm, false), wait); };
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("pointerleave", up);
+  el.addEventListener("contextmenu", e => e.preventDefault());
+}
+wire("bCool", false); wire("bWarm", true);
+
+$("bStop").onclick = () => E && E.stopSession();
+$("modeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; warmSel = b.dataset.w === "1"; save("warmSel", warmSel ? "1" : "0"); renderPresets(); render(); };
+$("intensity").oninput = e => { intensity[key()] = +e.target.value; $("intVal").textContent = e.target.value; };
+$("bStart").onclick = () => {
+  const p = curPresets()[presetIdx[key()]]; if (!p || !E) return;
+  E.startSession(warmSel, p.fw, +$("intensity").value, stateInfo().active);
+};
+$("ledSeg").onclick = e => { const b = e.target.closest("button"); if (b && E) E.setLed(+b.dataset.v); };
+$("tmSeg").onclick = e => { const b = e.target.closest("button"); if (b && E) E.setTempMode(+b.dataset.v); };
+$("unitSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; unit = b.dataset.v; save("unit", unit); render(); };
+$("tExtra").onclick = () => { if (E && S.connected) E.setExtraHeat(!(S.maxHeat > 40000)); };
+let screenOn = load("screen","0") === "1";
+function applyScreen(){ $("tScreen").classList.toggle("on", screenOn); E && E.keepScreenOn(screenOn); }
+$("tScreen").onclick = () => { screenOn = !screenOn; save("screen", screenOn ? "1" : "0"); applyScreen(); };
+$("bRefresh").onclick = () => E && E.refresh();
+$("bPair").onclick = () => E && E.pairNew();
+$("bRetry").onclick = () => E && E.pairNew();
+$("bCancelPair").onclick = () => { E && E.disconnect(); $("pairOv").classList.remove("show"); };
+$("bForget").onclick = () => { if (confirm("Forget this Wave? You'll need to pair it again.")) { E && E.forget(); $("addr").textContent = "—"; } };
+$("bCopy").onclick = () => { const t = logLines.join("\n");
+  if (E && E.copy) E.copy(t); else if (navigator.clipboard) navigator.clipboard.writeText(t).catch(()=>{}); };
+$("bClear").onclick = () => { logLines.length = 0; $("log").textContent = ""; };
+
+renderPresets(); render(); applyScreen();
+if (E) E.start(); else $("conn").textContent = "Preview (no Bluetooth)";
+</script>
+</body>
+</html>
