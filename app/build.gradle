@@ -1,0 +1,33 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.netadmindave.embrwave'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.netadmindave.embrwave'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '1.0'
+    }
+    signingConfigs {
+        // Release key lives in the SIGNING_KEYSTORE_B64 / SIGNING_PASSWORD Actions secrets, never in git.
+        // Locally: export SIGNING_KEYSTORE=/path/to/release.jks and SIGNING_PASSWORD=... before assembleRelease.
+        release {
+            storeFile file(System.getenv('SIGNING_KEYSTORE') ?: 'release.jks')
+            storePassword System.getenv('SIGNING_PASSWORD')
+            keyAlias (System.getenv('SIGNING_ALIAS') ?: 'embrwave')
+            keyPassword System.getenv('SIGNING_PASSWORD')
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
