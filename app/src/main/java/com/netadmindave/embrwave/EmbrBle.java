@@ -213,11 +213,15 @@ public class EmbrBle {
         if (gatt != null) { try { gatt.disconnect(); gatt.close(); } catch (Exception ignored) { } gatt = null; }
     }
 
+    private int pollCount;
     /** Skin temp (and target) aren't notified by the Wave, so poll them while connected. */
     private final Runnable poll = new Runnable() {
         @Override public void run() {
             if (!ready) return;
-            if (queue.size() < 4) { read(SVC_WRISTIFY, SKIN_TEMP); read(SVC_WRISTIFY, TARGET_TEMP); }
+            if (queue.size() < 4) {
+                read(SVC_WRISTIFY, SKIN_TEMP); read(SVC_WRISTIFY, TARGET_TEMP);
+                if (pollCount++ % 8 == 0) read(SVC_WRISTIFY, BATTERY);   // ~every 30 s
+            }
             h.postDelayed(this, 4000);
         }
     };
@@ -432,7 +436,7 @@ public class EmbrBle {
         else if (c.equals(DEF_WARM_WAVE)) { k = "defWarm"; val = v[0] & 0xff; }
         else if (c.equals(DEF_COOL_WAVE)) { k = "defCool"; val = v[0] & 0xff; }
         // polled values: log only when they change, so the log stays readable
-        boolean polled = c.equals(SKIN_TEMP) || c.equals(TARGET_TEMP);
+        boolean polled = c.equals(SKIN_TEMP) || c.equals(TARGET_TEMP) || c.equals(BATTERY);
         String hx = hex(v);
         if (!polled || verbose || !hx.equals(lastPolled.get(c))) log("← " + name(c) + " " + hx);
         if (polled) lastPolled.put(c, hx);
