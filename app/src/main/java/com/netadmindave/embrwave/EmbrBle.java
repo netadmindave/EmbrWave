@@ -101,6 +101,8 @@ public class EmbrBle {
     private BluetoothDevice device;
     private boolean scanning, ready, wantConnected, bondReceiverOn;
     private int retry;
+    public boolean verbose;
+    private final java.util.HashMap<UUID, String> lastPolled = new java.util.HashMap<>();
 
     public EmbrBle(Context ctx, Listener listener) {
         this.ctx = ctx.getApplicationContext();
@@ -206,9 +208,19 @@ public class EmbrBle {
 
     private void closeGatt() {
         h.removeCallbacks(opTimeout);
+        h.removeCallbacks(poll);
         queue.clear(); current = null; ready = false;
         if (gatt != null) { try { gatt.disconnect(); gatt.close(); } catch (Exception ignored) { } gatt = null; }
     }
+
+    /** Skin temp (and target) aren't notified by the Wave, so poll them while connected. */
+    private final Runnable poll = new Runnable() {
+        @Override public void run() {
+            if (!ready) return;
+            if (queue.size() < 4) { read(SVC_WRISTIFY, SKIN_TEMP); read(SVC_WRISTIFY, TARGET_TEMP); }
+            h.postDelayed(this, 4000);
+        }
+    };
 
     private final Runnable reconnect = () -> { if (wantConnected && gatt == null && device != null) connect(device); };
 
@@ -308,6 +320,8 @@ public class EmbrBle {
                 status("connected", "Connected");
                 emit("connected", true);
                 queueInitialReads();
+                h.removeCallbacks(poll);
+                h.postDelayed(poll, 4000);
                 for (UUID c : new UUID[]{HEAT_SINK, BATTERY, WAVEFORM, STATE, OFFSET_TEMP, SKIN_TEMP, TIMER, TARGET_TEMP})
                     enqueue(new Op(OP_NOTIFY, SVC_WRISTIFY, c, null));
             });
@@ -417,7 +431,11 @@ public class EmbrBle {
         else if (c.equals(MAX_HEAT))    { k = "maxHeat"; val = i32(v); }
         else if (c.equals(DEF_WARM_WAVE)) { k = "defWarm"; val = v[0] & 0xff; }
         else if (c.equals(DEF_COOL_WAVE)) { k = "defCool"; val = v[0] & 0xff; }
-        log("← " + name(c) + " " + hex(v));
+        // polled values: log only when they change, so the log stays readable
+        boolean polled = c.equals(SKIN_TEMP) || c.equals(TARGET_TEMP);
+        String hx = hex(v);
+        if (!polled || verbose || !hx.equals(lastPolled.get(c))) log("← " + name(c) + " " + hx);
+        if (polled) lastPolled.put(c, hx);
         if (k != null) emit(k, val);
     }
 
