@@ -299,8 +299,18 @@ window.onEmbr = ev => {
   if (k === "connected") { S.connected = v; if (!v) { S.state = -1; } render(); return; }
   if (k === "device" || k === "saved") { $("addr").textContent = v; return; }
   if (k === "deviceId") { $("did").textContent = v; return; }
+  if (k === "battery") { batteryReading(v); render(); return; }
   if (k in S) { S[k] = v; render(); }
 };
+// Under the Peltier's pulsed load the Wave's voltage-based battery % sags (e.g. 70 -> 30 -> 70).
+// During a session show the highest reading from the last 3 minutes; when idle, trust the latest.
+let batHist = [];
+function batteryReading(v){
+  const now = Date.now();
+  if (v < 0 || v > 100 || !stateInfo().active) { batHist = v >= 0 && v <= 100 ? [{t:now, v}] : []; S.battery = v; return; }
+  batHist.push({t:now, v}); batHist = batHist.filter(x => now - x.t < 180000);
+  S.battery = Math.max(...batHist.map(x => x.v));
+}
 function addLog(s){
   const t = new Date().toTimeString().slice(0,8);
   logLines.push(t + " " + s); if (logLines.length > 400) logLines.shift();
